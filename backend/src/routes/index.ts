@@ -1,0 +1,40 @@
+import { Router } from 'express';
+import activityLogRoutes from './activityLog.routes';
+import allocationRoutes from './allocation.routes';
+import assetRoutes from './asset.routes';
+import assetCategoryRoutes from './assetCategory.routes';
+import auditRoutes from './audit.routes';
+import authRoutes from './auth.routes';
+import bookingRoutes from './booking.routes';
+import dashboardRoutes from './dashboard.routes';
+import departmentRoutes from './department.routes';
+import healthRoutes from './health.routes';
+import maintenanceRoutes from './maintenance.routes';
+import notificationRoutes from './notification.routes';
+import returnRoutes from './return.routes';
+import roleRoutes from './role.routes';
+import searchRoutes from './search.routes';
+import transferRoutes from './transfer.routes';
+import userRoutes from './user.routes';
+
+const router = Router();
+
+router.use('/health', healthRoutes);
+router.use('/auth', authRoutes);
+router.use('/roles', roleRoutes);
+router.use('/departments', departmentRoutes);
+router.use('/users', userRoutes);
+router.use('/asset-categories', assetCategoryRoutes);
+router.use('/assets', assetRoutes);
+router.use('/allocations', allocationRoutes);
+router.use('/transfers', transferRoutes);
+router.use('/returns', returnRoutes);
+router.use('/bookings', bookingRoutes);
+router.use('/maintenance', maintenanceRoutes);
+router.use('/audits', auditRoutes);
+router.use('/dashboard', dashboardRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/activity-logs', activityLogRoutes);
+router.use('/search', searchRoutes);
+
+export default router;
