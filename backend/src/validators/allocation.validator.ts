@@ -7,3 +7,7 @@ export const allocateAssetValidator = [
 ];
 
 export const allocationIdValidator = [param('id').isMongoId()];
+export const requestAllocationValidator = [
+  body('assetId').isMongoId(),
+  body('reason').optional().isString().isLength({ max: 1000 }),
+];

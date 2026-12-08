@@ -46,6 +46,8 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/maintenance', label: 'Maintenance', icon: Wrench, permission: 'maintenance:view' },
   { to: '/audits', label: 'Audits', icon: ClipboardCheck, permission: 'audits:view' },
   { to: '/activity-logs', label: 'Activity Logs', icon: History, permission: 'activity_logs:view' },
+  { to: '/requests', label: 'Requests', icon: ClipboardCheck, permission: 'approvals:view' },
+  { to: '/borrowings', label: 'Borrowing', icon: Repeat, permission: 'assets:view' },
 ]
 
 function hasPermission(userPermissions: string[], required?: string): boolean {

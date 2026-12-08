@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import activityLogRoutes from './activityLog.routes';
 import allocationRoutes from './allocation.routes';
+import approvalRoutes from './approval.routes';
+import borrowingRoutes from './borrowing.routes';
 import assetRoutes from './asset.routes';
 import assetCategoryRoutes from './assetCategory.routes';
 import auditRoutes from './audit.routes';
@@ -27,6 +29,8 @@ router.use('/users', userRoutes);
 router.use('/asset-categories', assetCategoryRoutes);
 router.use('/assets', assetRoutes);
 router.use('/allocations', allocationRoutes);
+router.use('/approvals', approvalRoutes);
+router.use('/borrowings', borrowingRoutes);
 router.use('/transfers', transferRoutes);
 router.use('/returns', returnRoutes);
 router.use('/bookings', bookingRoutes);

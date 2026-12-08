@@ -46,7 +46,7 @@ export const remove = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const downloadCsvTemplate = asyncHandler(async (_req: Request, res: Response) => {
-  const header = 'name,categoryCode,serialNumber,description,purchaseCost\n';
+  const header = 'name,categoryCode,description,purchaseCost\n';
   res.setHeader('Content-Type', 'text/csv');
   res.setHeader('Content-Disposition', 'attachment; filename="asset_import_template.csv"');
   res.status(200).send(header);

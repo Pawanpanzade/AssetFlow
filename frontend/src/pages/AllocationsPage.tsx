@@ -62,8 +62,8 @@ export function AllocationsPage() {
   })
 
   const columns: DataTableColumn<Allocation>[] = [
-    { key: 'asset', header: 'Asset', render: (a) => `${a.asset.assetTag} — ${a.asset.name}` },
-    { key: 'employee', header: 'Employee', render: (a) => `${a.employee.firstName} ${a.employee.lastName}` },
+    { key: 'asset', header: 'Asset', render: (a) => a.asset ? `${a.asset.assetTag} — ${a.asset.name}` : 'Unknown asset' },
+    { key: 'employee', header: 'Employee', render: (a) => a.employee ? `${a.employee.firstName} ${a.employee.lastName}` : 'Unknown user' },
     {
       key: 'status',
       header: 'Status',

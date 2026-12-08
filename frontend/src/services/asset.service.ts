@@ -42,7 +42,7 @@ export async function getAsset(id: string) {
 export async function createAsset(input: {
   name: string
   category: string
-  serialNumber: string
+  serialNumber?: string
   description?: string
   department?: string | null
   purchaseCost?: number

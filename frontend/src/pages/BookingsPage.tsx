@@ -81,7 +81,7 @@ export function BookingsPage() {
   })
 
   const columns: DataTableColumn<Booking>[] = [
-    { key: 'resource', header: 'Resource', render: (b) => b.resource.name },
+    { key: 'resource', header: 'Resource', render: (b) => b.resource?.name ?? 'Unknown resource' },
     { key: 'purpose', header: 'Purpose', render: (b) => b.purpose || '—' },
     { key: 'start', header: 'Start', render: (b) => new Date(b.startTime).toLocaleString() },
     { key: 'end', header: 'End', render: (b) => new Date(b.endTime).toLocaleString() },

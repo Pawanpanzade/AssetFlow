@@ -4,12 +4,13 @@ import { Resource } from '../models/Resource.model';
 import { ApiError } from '../utils/ApiError';
 import { PaginationParams } from '../utils/pagination';
 import { recordActivity } from './activityLog.service';
+import { createApprovalRequest } from './approval.service';
 
 export async function listBookings(
   filters: { resource?: string; from?: string; to?: string },
   pagination: PaginationParams,
 ): Promise<{ items: IResourceBooking[]; total: number }> {
-  const filter: FilterQuery<IResourceBooking> = { status: 'confirmed' };
+  const filter: FilterQuery<IResourceBooking> = { status: { $in: ['pending', 'confirmed'] } };
   if (filters.resource) filter.resource = filters.resource;
   if (filters.from || filters.to) {
     filter.startTime = {};
@@ -47,7 +48,7 @@ export async function createBooking(
 
   const overlapping = await ResourceBooking.findOne({
     resource: input.resourceId,
-    status: 'confirmed',
+    status: { $in: ['pending', 'confirmed'] },
     startTime: { $lt: end },
     endTime: { $gt: start },
   });
@@ -63,6 +64,12 @@ export async function createBooking(
     purpose: input.purpose ?? '',
     startTime: start,
     endTime: end,
+  });
+  await createApprovalRequest({
+    type: 'booking',
+    sourceModel: 'ResourceBooking',
+    sourceId: booking._id.toString(),
+    requesterId: actorId,
   });
 
   await recordActivity({

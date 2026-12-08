@@ -3,8 +3,8 @@ import type { ApiEnvelope } from '@/types/common.types'
 
 export interface AssetReturn {
   _id: string
-  asset: { _id: string; assetTag: string; name: string }
-  employee: { _id: string; firstName: string; lastName: string }
+  asset: { _id: string; assetTag: string; name: string } | null
+  employee: { _id: string; firstName: string; lastName: string } | null
   status: 'pending' | 'approved' | 'rejected' | 'completed'
   reason: string
   condition: 'good' | 'damaged' | 'lost' | null

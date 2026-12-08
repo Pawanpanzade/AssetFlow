@@ -59,9 +59,9 @@ export function MaintenancePage() {
   })
 
   const columns: DataTableColumn<MaintenanceRequest>[] = [
-    { key: 'asset', header: 'Asset', render: (m) => `${m.asset.assetTag} — ${m.asset.name}` },
+    { key: 'asset', header: 'Asset', render: (m) => m.asset ? `${m.asset.assetTag} — ${m.asset.name}` : 'Unknown asset' },
     { key: 'issue', header: 'Issue', render: (m) => m.issueDescription },
-    { key: 'requestedBy', header: 'Requested by', render: (m) => `${m.requestedBy.firstName} ${m.requestedBy.lastName}` },
+    { key: 'requestedBy', header: 'Requested by', render: (m) => m.requestedBy ? `${m.requestedBy.firstName} ${m.requestedBy.lastName}` : 'Unknown user' },
     {
       key: 'status',
       header: 'Status',

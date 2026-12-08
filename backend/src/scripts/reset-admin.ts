@@ -24,6 +24,10 @@ async function resetAdminPassword(): Promise<void> {
 
   const passwordHash = await bcrypt.hash(adminPassword, env.bcryptSaltRounds);
   adminUser.passwordHash = passwordHash;
+  adminUser.failedLoginAttempts = 0;
+  adminUser.lockUntil = null;
+  adminUser.isActive = true;
+  adminUser.status = 'active';
   await adminUser.save();
 
   logger.info(`Password successfully reset for admin: ${adminEmail}`);

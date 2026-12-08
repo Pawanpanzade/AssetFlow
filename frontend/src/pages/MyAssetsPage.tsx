@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { getErrorMessage } from '@/lib/errorMessage'
 import * as allocationService from '@/services/allocation.service'
 import type { Allocation } from '@/services/allocation.service'
 import * as maintenanceService from '@/services/maintenance.service'
@@ -57,8 +58,10 @@ export function MyAssetsPage() {
   }
 
   const transferMutation = useMutation({
-    mutationFn: (v: { toEmployeeId: string; reason: string }) =>
-      transferService.requestTransfer({ assetId: activeAsset!.asset._id, ...v }),
+    mutationFn: (v: { toEmployeeId: string; reason: string }) => {
+      if (!activeAsset?.asset) return Promise.reject(new Error('This allocation has no associated asset'))
+      return transferService.requestTransfer({ assetId: activeAsset.asset._id, ...v })
+    },
     onSuccess: () => {
       toast.success('Transfer requested')
       closeDialog()
@@ -67,17 +70,23 @@ export function MyAssetsPage() {
   })
 
   const returnMutation = useMutation({
-    mutationFn: (v: { reason: string }) => returnService.requestReturn({ assetId: activeAsset!.asset._id, ...v }),
+    mutationFn: (v: { reason: string }) => {
+      if (!activeAsset?.asset) return Promise.reject(new Error('This allocation has no associated asset'))
+      return returnService.requestReturn({ assetId: activeAsset.asset._id, ...v })
+    },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['allocations', 'mine'] })
       toast.success('Return requested')
       closeDialog()
     },
-    onError: () => toast.error('Could not request return'),
+    onError: (err) => toast.error(getErrorMessage(err, 'Could not request return')),
   })
 
   const maintenanceMutation = useMutation({
-    mutationFn: (v: { issueDescription: string }) =>
-      maintenanceService.requestMaintenance({ assetId: activeAsset!.asset._id, ...v }),
+    mutationFn: (v: { issueDescription: string }) => {
+      if (!activeAsset?.asset) return Promise.reject(new Error('This allocation has no associated asset'))
+      return maintenanceService.requestMaintenance({ assetId: activeAsset.asset._id, ...v })
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['allocations', 'mine'] });
       toast.success('Maintenance requested')
@@ -87,12 +96,12 @@ export function MyAssetsPage() {
   })
 
   const columns: DataTableColumn<Allocation>[] = [
-    { key: 'asset', header: 'Asset', render: (a) => `${a.asset.assetTag} — ${a.asset.name}` },
-    { key: 'status', header: 'Status', render: (a) => a.asset.status },
+    { key: 'asset', header: 'Asset', render: (a) => a.asset ? `${a.asset.assetTag} — ${a.asset.name}` : 'Unknown asset' },
+    { key: 'status', header: 'Status', render: (a) => a.asset?.status ?? 'Unknown' },
     {
       key: 'actions',
       header: '',
-      render: (a) => (
+      render: (a) => !a.asset ? 'No actions available' : (
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => { setActiveAsset(a); setDialogMode('transfer') }}>
             Transfer
@@ -116,7 +125,7 @@ export function MyAssetsPage() {
       <Dialog open={dialogMode === 'transfer'} onOpenChange={(v) => !v && closeDialog()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Request transfer — {activeAsset?.asset.assetTag}</DialogTitle>
+            <DialogTitle>Request transfer — {activeAsset?.asset?.assetTag ?? 'Unknown asset'}</DialogTitle>
           </DialogHeader>
           <form
             className="space-y-4"
@@ -153,7 +162,7 @@ export function MyAssetsPage() {
       <Dialog open={dialogMode === 'return'} onOpenChange={(v) => !v && closeDialog()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Request return — {activeAsset?.asset.assetTag}</DialogTitle>
+            <DialogTitle>Request return — {activeAsset?.asset?.assetTag ?? 'Unknown asset'}</DialogTitle>
           </DialogHeader>
           <form className="space-y-4" onSubmit={returnForm.handleSubmit((v) => returnMutation.mutate(v))}>
             <div className="space-y-2">
@@ -172,7 +181,7 @@ export function MyAssetsPage() {
       <Dialog open={dialogMode === 'maintenance'} onOpenChange={(v) => !v && closeDialog()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Report issue — {activeAsset?.asset.assetTag}</DialogTitle>
+            <DialogTitle>Report issue — {activeAsset?.asset?.assetTag ?? 'Unknown asset'}</DialogTitle>
           </DialogHeader>
           <form
             className="space-y-4"

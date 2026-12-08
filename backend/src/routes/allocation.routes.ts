@@ -4,7 +4,7 @@ import * as allocationController from '../controllers/allocation.controller';
 import { authenticate } from '../middleware/authenticate';
 import { requirePermission } from '../middleware/authorize';
 import { validateRequest } from '../middleware/validateRequest';
-import { allocateAssetValidator, allocationIdValidator } from '../validators/allocation.validator';
+import { allocateAssetValidator, allocationIdValidator, requestAllocationValidator } from '../validators/allocation.validator';
 
 const router = Router();
 
@@ -26,6 +26,13 @@ router.post(
   allocateAssetValidator,
   validateRequest,
   allocationController.allocate,
+);
+router.post(
+  '/request',
+  requirePermission(PERMISSIONS.ALLOCATIONS_REQUEST),
+  requestAllocationValidator,
+  validateRequest,
+  allocationController.request,
 );
 
 export default router;

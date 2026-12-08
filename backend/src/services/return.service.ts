@@ -6,6 +6,8 @@ import { ApiError } from '../utils/ApiError';
 import { PaginationParams } from '../utils/pagination';
 import { recordActivity } from './activityLog.service';
 import { notify } from './notification.service';
+import { createApprovalRequest } from './approval.service';
+import { ApprovalRequest } from '../models/ApprovalRequest.model';
 
 export async function listReturns(
   filters: { status?: string },
@@ -31,12 +33,16 @@ export async function requestReturn(
   input: { assetId: string; reason?: string },
 ): Promise<IAssetReturn> {
   const asset = await Asset.findOne({ _id: input.assetId, isDeleted: false });
-  if (!asset || asset.status !== 'allocated' || !asset.currentAllocation) {
+  if (!asset || asset.status !== 'allocated') {
     throw ApiError.badRequest('Only currently allocated assets can be returned');
   }
 
-  const allocation = await AssetAllocation.findById(asset.currentAllocation);
-  if (!allocation || allocation.employee.toString() !== actorId) {
+  const allocation = await AssetAllocation.findOne({
+    asset: asset._id,
+    employee: actorId,
+    status: 'active',
+  });
+  if (!allocation) {
     throw ApiError.forbidden('You can only return assets allocated to you');
   }
 
@@ -45,13 +51,20 @@ export async function requestReturn(
     throw ApiError.conflict('A pending return request already exists for this asset');
   }
 
-  return AssetReturn.create({
+  const assetReturn = await AssetReturn.create({
     asset: asset._id,
     employee: actorId,
     allocation: allocation._id,
     requestedBy: actorId,
     reason: input.reason ?? '',
   });
+  await createApprovalRequest({
+    type: 'return',
+    sourceModel: 'AssetReturn',
+    sourceId: assetReturn._id.toString(),
+    requesterId: actorId,
+  });
+  return assetReturn;
 }
 
 export async function decideReturn(
@@ -66,6 +79,10 @@ export async function decideReturn(
   }
   if (assetReturn.status !== 'pending') {
     throw ApiError.conflict('This return request has already been decided');
+  }
+  const approval = await ApprovalRequest.findOne({ type: 'return', sourceId: assetReturn._id, status: 'pending' });
+  if (approval) {
+    throw ApiError.conflict('This return must be decided through the approval workflow');
   }
 
   assetReturn.approvedBy = actorId as unknown as typeof assetReturn.approvedBy;

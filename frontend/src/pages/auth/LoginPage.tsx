@@ -15,9 +15,16 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/hooks/useAuth'
+import { getErrorMessage } from '@/lib/errorMessage'
 import { loginSchema, type LoginFormValues } from '@/validators/auth.schema'
 
-export function LoginPage() {
+interface LoginPageProps {
+  embedded?: boolean
+  onSwitchToSignup?: () => void
+  onSuccess?: () => void
+}
+
+export function LoginPage({ embedded = false, onSwitchToSignup, onSuccess }: LoginPageProps) {
   const { login } = useAuth()
   const navigate = useNavigate()
   const [serverError, setServerError] = useState<string | null>(null)
@@ -33,17 +40,18 @@ export function LoginPage() {
     setIsSubmitting(true)
     try {
       await login(values)
+      onSuccess?.()
       navigate('/dashboard', { replace: true })
-    } catch {
-      setServerError('Invalid email or password')
+    } catch (error) {
+      setServerError(getErrorMessage(error, 'Invalid email or password'))
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center p-6">
-      <Card className="w-full max-w-sm">
+    <div className={embedded ? 'p-1' : 'flex min-h-svh items-center justify-center p-6'}>
+      <Card className="w-full max-w-sm border-0 shadow-none">
         <CardHeader>
           <CardTitle>Sign in to AssetFlow</CardTitle>
           <CardDescription>Enterprise Asset & Resource Management</CardDescription>
@@ -103,9 +111,15 @@ export function LoginPage() {
 
           <p className="mt-4 text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{' '}
-            <Link to="/signup" className="text-primary underline-offset-4 hover:underline">
-              Sign up
-            </Link>
+            {embedded ? (
+              <button type="button" onClick={onSwitchToSignup} className="text-primary underline-offset-4 hover:underline">
+                Sign up
+              </button>
+            ) : (
+              <Link to="/signup" className="text-primary underline-offset-4 hover:underline">
+                Sign up
+              </Link>
+            )}
           </p>
         </CardContent>
       </Card>

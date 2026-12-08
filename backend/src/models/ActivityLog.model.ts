@@ -7,6 +7,8 @@ export interface IActivityLog extends Document {
   targetType: string;
   targetId: Types.ObjectId | null;
   metadata: Record<string, unknown>;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
   createdAt: Date;
 }
 
@@ -17,6 +19,8 @@ const activityLogSchema = new Schema<IActivityLog>(
     targetType: { type: String, required: true },
     targetId: { type: Schema.Types.ObjectId, default: null },
     metadata: { type: Schema.Types.Mixed, default: {} },
+    before: { type: Schema.Types.Mixed, default: null },
+    after: { type: Schema.Types.Mixed, default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

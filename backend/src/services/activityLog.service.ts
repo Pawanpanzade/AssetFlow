@@ -8,6 +8,8 @@ interface RecordActivityInput {
   targetType: string;
   targetId?: Types.ObjectId | string | null;
   metadata?: Record<string, unknown>;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
 }
 
 export async function recordActivity(input: RecordActivityInput): Promise<void> {
@@ -18,6 +20,8 @@ export async function recordActivity(input: RecordActivityInput): Promise<void> 
       targetType: input.targetType,
       targetId: input.targetId ?? null,
       metadata: input.metadata ?? {},
+      before: input.before ?? null,
+      after: input.after ?? null,
     });
   } catch (err) {
     logger.error('Failed to record activity log', {

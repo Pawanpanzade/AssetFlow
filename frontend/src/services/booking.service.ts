@@ -12,8 +12,8 @@ export interface Resource {
 
 export interface Booking {
   _id: string
-  resource: { _id: string; name: string; type: string; location: string }
-  bookedBy: { _id: string; firstName: string; lastName: string }
+  resource: { _id: string; name: string; type: string; location: string } | null
+  bookedBy: { _id: string; firstName: string; lastName: string } | null
   purpose: string
   startTime: string
   endTime: string

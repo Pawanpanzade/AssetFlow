@@ -5,6 +5,9 @@ import { ApiError } from '../utils/ApiError';
 import { PaginationParams } from '../utils/pagination';
 import { recordActivity } from './activityLog.service';
 import { notify } from './notification.service';
+import { AssetAllocationRequest, IAssetAllocationRequest } from '../models/AssetAllocationRequest.model';
+import { createApprovalRequest } from './approval.service';
+import { withTransaction } from '../utils/withTransaction';
 
 export async function listAllocations(
   filters: { employee?: string; asset?: string; status?: string },
@@ -53,23 +56,31 @@ export async function allocateAsset(
   if (!asset) {
     throw ApiError.notFound('Asset not found');
   }
+
   if (asset.status !== 'available') {
     throw ApiError.conflict(
       `Asset is currently '${asset.status}' and cannot be allocated. Use a transfer request instead if it is already allocated.`,
     );
   }
 
-  const allocation = await AssetAllocation.create({
-    asset: asset._id,
-    employee: input.employeeId,
-    allocatedBy: actorId,
-    notes: input.notes ?? '',
+  const allocation = await withTransaction(async (session) => {
+    const lockedAsset = await Asset.findOneAndUpdate(
+      { _id: asset._id, isDeleted: false, status: 'available' },
+      { $set: { status: 'reserved', updatedBy: actorId } },
+      { new: true, session },
+    );
+    if (!lockedAsset) throw ApiError.conflict('Asset became unavailable before allocation');
+    const [created] = await AssetAllocation.create([{
+      asset: lockedAsset._id,
+      employee: input.employeeId,
+      allocatedBy: actorId,
+      notes: input.notes ?? '',
+    }], { session });
+    lockedAsset.status = 'allocated';
+    lockedAsset.currentAllocation = created._id;
+    await lockedAsset.save({ session });
+    return created;
   });
-
-  asset.status = 'allocated';
-  asset.currentAllocation = allocation._id;
-  asset.updatedBy = actorId as unknown as typeof asset.updatedBy;
-  await asset.save();
 
   await recordActivity({
     actor: actorId,
@@ -89,4 +100,30 @@ export async function allocateAsset(
   });
 
   return allocation;
+}
+
+export async function requestAllocation(
+  employeeId: string,
+  input: { assetId: string; reason?: string },
+): Promise<IAssetAllocationRequest> {
+  const asset = await Asset.findOne({ _id: input.assetId, isDeleted: false, status: 'available' });
+  if (!asset) throw ApiError.badRequest('Only available assets can be requested');
+  const existing = await AssetAllocationRequest.findOne({
+    asset: asset._id,
+    employee: employeeId,
+    status: 'pending',
+  });
+  if (existing) throw ApiError.conflict('You already have a pending request for this asset');
+  const request = await AssetAllocationRequest.create({
+    asset: asset._id,
+    employee: employeeId,
+    reason: input.reason ?? '',
+  });
+  await createApprovalRequest({
+    type: 'allocation',
+    sourceModel: 'AssetAllocationRequest',
+    sourceId: request._id.toString(),
+    requesterId: employeeId,
+  });
+  return request;
 }

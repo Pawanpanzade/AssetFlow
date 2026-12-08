@@ -8,7 +8,7 @@ export interface IResourceBooking extends Document {
   purpose: string;
   startTime: Date;
   endTime: Date;
-  status: 'confirmed' | 'cancelled';
+  status: 'pending' | 'confirmed' | 'cancelled';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -21,7 +21,7 @@ const resourceBookingSchema = new Schema<IResourceBooking>(
     purpose: { type: String, default: '', maxlength: 300 },
     startTime: { type: Date, required: true },
     endTime: { type: Date, required: true },
-    status: { type: String, enum: ['confirmed', 'cancelled'], default: 'confirmed' },
+    status: { type: String, enum: ['pending', 'confirmed', 'cancelled'], default: 'pending' },
   },
   { timestamps: true },
 );

@@ -8,6 +8,8 @@ interface ApiEnvelope<T> {
   data: T
 }
 
+let refreshSessionPromise: Promise<string | null> | null = null
+
 export async function signup(payload: SignupPayload): Promise<AuthUser> {
   const { data } = await apiClient.post<ApiEnvelope<AuthUser>>('/auth/signup', payload)
   return data.data
@@ -28,13 +30,19 @@ export async function fetchMe(): Promise<AuthUser> {
 }
 
 export async function tryRefreshSession(): Promise<string | null> {
-  try {
-    const { data } = await apiClient.post<ApiEnvelope<{ accessToken: string }>>('/auth/refresh')
-    setAccessToken(data.data.accessToken)
-    return data.data.accessToken
-  } catch {
-    return null
+  if (!refreshSessionPromise) {
+    refreshSessionPromise = apiClient
+      .post<ApiEnvelope<{ accessToken: string }>>('/auth/refresh')
+      .then(({ data }) => {
+        setAccessToken(data.data.accessToken)
+        return data.data.accessToken
+      })
+      .catch(() => null)
+      .finally(() => {
+        refreshSessionPromise = null
+      })
   }
+  return refreshSessionPromise
 }
 
 export async function logout(): Promise<void> {

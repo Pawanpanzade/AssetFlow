@@ -5,6 +5,7 @@ import { env } from '../config/env';
 import { ROLE_NAMES } from '../constants/roles';
 import { IRole, Role } from '../models/Role.model';
 import { IUser, User } from '../models/User.model';
+import { Department } from '../models/Department.model';
 import { ApiError } from '../utils/ApiError';
 import { recordActivity } from './activityLog.service';
 import {
@@ -106,6 +107,13 @@ export async function login(
   }
 
   if (!user.isActive || user.status !== 'active') {
+    await recordActivity({
+      actor: user._id,
+      action: 'auth.login_blocked',
+      targetType: 'User',
+      targetId: user._id,
+      metadata: { reason: 'inactive_account', ...meta },
+    });
     throw ApiError.forbidden('Account is not active');
   }
 
@@ -293,12 +301,18 @@ export async function assignRole(
   if (!user) {
     throw ApiError.notFound('User not found');
   }
+  if (role.name === ROLE_NAMES.DEPARTMENT_HEAD && !user.department) {
+    throw ApiError.badRequest('Assign this Department Head to a department before changing the role');
+  }
 
   const previousRoleId = user.role.toString();
   user.role = role._id;
   user.refreshTokenVersion += 1;
   user.updatedBy = new Types.ObjectId(adminId);
   await user.save();
+  if (role.name === ROLE_NAMES.DEPARTMENT_HEAD && user.department) {
+    await Department.findByIdAndUpdate(user.department, { $set: { head: user._id } });
+  }
 
   await recordActivity({
     actor: adminId,

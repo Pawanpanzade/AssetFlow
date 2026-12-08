@@ -8,6 +8,9 @@ export interface DashboardKpis {
   maintenanceToday: number
   activeBookings: number
   pendingTransfers: number
+  pendingApprovals: number
+  pendingBorrowings: number
+  overdueBorrowings: number
 }
 
 export async function fetchKpis() {
@@ -20,6 +23,18 @@ export async function fetchByCategoryReport() {
     '/dashboard/reports/by-category',
   )
   return data.data
+}
+
+export async function downloadPdfReport() {
+  const response = await apiClient.get('/dashboard/reports/pdf', { responseType: 'blob' })
+  const url = window.URL.createObjectURL(response.data)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `AssetFlow-Report-${new Date().toISOString().slice(0, 10)}.pdf`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.URL.revokeObjectURL(url)
 }
 
 export async function fetchByStatusReport() {

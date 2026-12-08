@@ -5,6 +5,11 @@ import { nextSequence } from '../models/Counter.model';
 import { ApiError } from '../utils/ApiError';
 import { PaginationParams } from '../utils/pagination';
 
+export async function generateSerialNumber(): Promise<string> {
+  const seq = await nextSequence('asset_serial');
+  return `SN-${String(seq).padStart(6, '0')}`;
+}
+
 export async function generateAssetTag(): Promise<string> {
   const seq = await nextSequence('asset_tag');
   return `AF-${String(seq).padStart(6, '0')}`;
@@ -61,7 +66,7 @@ export async function createAsset(
   input: {
     name: string;
     category: string;
-    serialNumber: string;
+    serialNumber?: string;
     description?: string;
     department?: string | null;
     purchaseDate?: string;
@@ -69,11 +74,7 @@ export async function createAsset(
     warrantyExpiryDate?: string;
   },
 ): Promise<IAsset> {
-  const existing = await Asset.findOne({ serialNumber: input.serialNumber, isDeleted: false });
-  if (existing) {
-    throw ApiError.conflict('An asset with this serial number already exists');
-  }
-
+  const serialNumber = await generateSerialNumber();
   const assetTag = await generateAssetTag();
   const qrCodeDataUrl = await generateQrCode(assetTag);
 
@@ -81,7 +82,7 @@ export async function createAsset(
     assetTag,
     name: input.name,
     category: input.category,
-    serialNumber: input.serialNumber,
+    serialNumber,
     description: input.description ?? '',
     department: input.department ?? null,
     purchaseDate: input.purchaseDate ? new Date(input.purchaseDate) : null,
@@ -152,7 +153,7 @@ export async function deleteAsset(id: string): Promise<void> {
 export interface CsvAssetRow {
   name: string;
   categoryCode: string;
-  serialNumber: string;
+  serialNumber?: string;
   description?: string;
   purchaseCost?: string;
 }
@@ -176,8 +177,8 @@ export async function bulkImportAssets(
     const rowNum = i + 2;
 
     try {
-      if (!row.name || !row.serialNumber || !row.categoryCode) {
-        throw new Error('Missing required field(s): name, serialNumber, categoryCode');
+      if (!row.name || !row.categoryCode) {
+        throw new Error('Missing required field(s): name, categoryCode');
       }
 
       const categoryId = categoryCodeToId.get(row.categoryCode.toUpperCase());
@@ -185,11 +186,7 @@ export async function bulkImportAssets(
         throw new Error(`Unknown category code: ${row.categoryCode}`);
       }
 
-      const existing = await Asset.findOne({ serialNumber: row.serialNumber, isDeleted: false });
-      if (existing) {
-        throw new Error('Duplicate serial number');
-      }
-
+      const serialNumber = await generateSerialNumber();
       const assetTag = await generateAssetTag();
       const qrCodeDataUrl = await generateQrCode(assetTag);
 
@@ -197,7 +194,7 @@ export async function bulkImportAssets(
         assetTag,
         name: row.name,
         category: categoryId,
-        serialNumber: row.serialNumber,
+        serialNumber,
         description: row.description ?? '',
         purchaseCost: row.purchaseCost ? Number(row.purchaseCost) : null,
         qrCodeDataUrl,

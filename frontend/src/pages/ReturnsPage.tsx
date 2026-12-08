@@ -33,8 +33,8 @@ export function ReturnsPage() {
   })
 
   const columns: DataTableColumn<AssetReturn>[] = [
-    { key: 'asset', header: 'Asset', render: (r) => `${r.asset.assetTag} — ${r.asset.name}` },
-    { key: 'employee', header: 'Employee', render: (r) => `${r.employee.firstName} ${r.employee.lastName}` },
+    { key: 'asset', header: 'Asset', render: (r) => r.asset ? `${r.asset.assetTag} — ${r.asset.name}` : 'Unknown asset' },
+    { key: 'employee', header: 'Employee', render: (r) => r.employee ? `${r.employee.firstName} ${r.employee.lastName}` : 'Unknown user' },
     { key: 'reason', header: 'Reason', render: (r) => r.reason || '—' },
     {
       key: 'status',

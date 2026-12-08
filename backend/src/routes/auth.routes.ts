@@ -20,7 +20,7 @@ const router = Router();
 function sensitiveActionLimiter() {
   return rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 10,
+    limit: env.authRateLimit,
     standardHeaders: true,
     legacyHeaders: false,
     skip: () => env.nodeEnv === 'test',

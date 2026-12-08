@@ -86,7 +86,7 @@ function AuditCycleCard({ cycle }: { cycle: AuditCycle }) {
         {(details ?? []).map((d) => (
           <div key={d._id} className="flex items-center justify-between border-b py-1.5 text-sm last:border-0">
             <span>
-              {d.asset.assetTag} — {d.asset.name}
+              {d.asset ? `${d.asset.assetTag} — ${d.asset.name}` : 'Unknown asset'}
             </span>
             <div className="flex items-center gap-2">
               <Badge

@@ -3,10 +3,10 @@ import type { ApiEnvelope } from '@/types/common.types'
 
 export interface TransferRequest {
   _id: string
-  asset: { _id: string; assetTag: string; name: string }
-  fromEmployee: { _id: string; firstName: string; lastName: string }
-  toEmployee: { _id: string; firstName: string; lastName: string }
-  requestedBy: { _id: string; firstName: string; lastName: string }
+  asset: { _id: string; assetTag: string; name: string } | null
+  fromEmployee: { _id: string; firstName: string; lastName: string } | null
+  toEmployee: { _id: string; firstName: string; lastName: string } | null
+  requestedBy: { _id: string; firstName: string; lastName: string } | null
   status: 'pending' | 'approved' | 'rejected' | 'completed'
   reason: string
   requestedAt: string

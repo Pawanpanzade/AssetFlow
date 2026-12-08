@@ -17,7 +17,13 @@ import { Input } from '@/components/ui/input'
 import { useAuth } from '@/hooks/useAuth'
 import { signupSchema, type SignupFormValues } from '@/validators/auth.schema'
 
-export function SignupPage() {
+interface SignupPageProps {
+  embedded?: boolean
+  onSwitchToLogin?: () => void
+  onSuccess?: () => void
+}
+
+export function SignupPage({ embedded = false, onSwitchToLogin, onSuccess }: SignupPageProps) {
   const { signup } = useAuth()
   const navigate = useNavigate()
   const [serverError, setServerError] = useState<string | null>(null)
@@ -33,7 +39,11 @@ export function SignupPage() {
     setIsSubmitting(true)
     try {
       await signup(values)
-      navigate('/login', { replace: true })
+      if (onSuccess) {
+        onSuccess()
+      } else {
+        navigate('/login', { replace: true })
+      }
     } catch (err) {
       const message =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
@@ -45,8 +55,8 @@ export function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center p-6">
-      <Card className="w-full max-w-sm">
+    <div className={embedded ? 'p-1' : 'flex min-h-svh items-center justify-center p-6'}>
+      <Card className="w-full max-w-sm border-0 shadow-none">
         <CardHeader>
           <CardTitle>Create your account</CardTitle>
           <CardDescription>New accounts are created as Employee</CardDescription>
@@ -125,9 +135,15 @@ export function SignupPage() {
 
           <p className="mt-4 text-center text-sm text-muted-foreground">
             Already have an account?{' '}
-            <Link to="/login" className="text-primary underline-offset-4 hover:underline">
-              Sign in
-            </Link>
+            {embedded ? (
+              <button type="button" onClick={onSwitchToLogin} className="text-primary underline-offset-4 hover:underline">
+                Sign in
+              </button>
+            ) : (
+              <Link to="/login" className="text-primary underline-offset-4 hover:underline">
+                Sign in
+              </Link>
+            )}
           </p>
         </CardContent>
       </Card>

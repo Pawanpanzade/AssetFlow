@@ -5,6 +5,8 @@ import { ApiError } from '../utils/ApiError';
 import { PaginationParams } from '../utils/pagination';
 import { recordActivity } from './activityLog.service';
 import { notify } from './notification.service';
+import { createApprovalRequest } from './approval.service';
+import { ApprovalRequest } from '../models/ApprovalRequest.model';
 
 export async function listMaintenanceRequests(
   filters: { status?: string; asset?: string },
@@ -38,11 +40,18 @@ export async function requestMaintenance(
     throw ApiError.badRequest(`Cannot raise maintenance for a ${asset.status} asset`);
   }
 
-  return MaintenanceRequest.create({
+  const request = await MaintenanceRequest.create({
     asset: asset._id,
     requestedBy: actorId,
     issueDescription: input.issueDescription,
   });
+  await createApprovalRequest({
+    type: 'maintenance',
+    sourceModel: 'MaintenanceRequest',
+    sourceId: request._id.toString(),
+    requesterId: actorId,
+  });
+  return request;
 }
 
 export async function approveMaintenance(
@@ -57,6 +66,10 @@ export async function approveMaintenance(
   }
   if (request.status !== 'requested') {
     throw ApiError.conflict('This request has already been decided');
+  }
+  const approval = await ApprovalRequest.findOne({ type: 'maintenance', sourceId: request._id, status: 'pending' });
+  if (approval) {
+    throw ApiError.conflict('This maintenance request must be decided through the approval workflow');
   }
 
   request.approvedBy = actorId as unknown as typeof request.approvedBy;

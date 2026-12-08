@@ -2,6 +2,8 @@ import { Types } from 'mongoose';
 import { logger } from '../config/logger';
 import { Notification } from '../models/Notification.model';
 import { PaginationParams } from '../utils/pagination';
+import { queueEmail } from './email.service';
+import { User } from '../models/User.model';
 
 interface NotifyInput {
   recipient: Types.ObjectId | string;
@@ -22,6 +24,14 @@ export async function notify(input: NotifyInput): Promise<void> {
       relatedEntityType: input.relatedEntityType ?? null,
       relatedEntityId: input.relatedEntityId ?? null,
     });
+    const recipient = await User.findById(input.recipient).select('email');
+    if (recipient?.email && process.env.SMTP_HOST) {
+      await queueEmail({
+        to: recipient.email,
+        subject: `AssetFlow: ${input.title}`,
+        text: input.message,
+      });
+    }
   } catch (err) {
     logger.error('Failed to create notification', {
       type: input.type,

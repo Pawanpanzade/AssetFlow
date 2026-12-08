@@ -6,6 +6,8 @@ import { ApiError } from '../utils/ApiError';
 import { PaginationParams } from '../utils/pagination';
 import { recordActivity } from './activityLog.service';
 import { notify } from './notification.service';
+import { createApprovalRequest } from './approval.service';
+import { ApprovalRequest } from '../models/ApprovalRequest.model';
 
 export async function listTransfers(
   filters: { status?: string; asset?: string },
@@ -62,6 +64,12 @@ export async function requestTransfer(
     requestedBy: actorId,
     reason: input.reason ?? '',
   });
+  await createApprovalRequest({
+    type: 'transfer',
+    sourceModel: 'TransferRequest',
+    sourceId: transfer._id.toString(),
+    requesterId: actorId,
+  });
 
   await recordActivity({
     actor: actorId,
@@ -86,6 +94,10 @@ export async function decideTransfer(
   }
   if (transfer.status !== 'pending') {
     throw ApiError.conflict('This transfer request has already been decided');
+  }
+  const approval = await ApprovalRequest.findOne({ type: 'transfer', sourceId: transfer._id, status: 'pending' });
+  if (approval) {
+    throw ApiError.conflict('This transfer must be decided through the approval workflow');
   }
 
   transfer.approvedBy = actorId as unknown as typeof transfer.approvedBy;

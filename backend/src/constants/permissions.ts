@@ -20,6 +20,7 @@ export const PERMISSIONS = {
 
   ALLOCATIONS_VIEW: 'allocations:view',
   ALLOCATIONS_MANAGE: 'allocations:manage',
+  ALLOCATIONS_REQUEST: 'allocations:request',
 
   TRANSFERS_VIEW: 'transfers:view',
   TRANSFERS_REQUEST: 'transfers:request',
@@ -46,6 +47,10 @@ export const PERMISSIONS = {
   NOTIFICATIONS_VIEW: 'notifications:view',
 
   ACTIVITY_LOGS_VIEW: 'activity_logs:view',
+
+  APPROVALS_VIEW: 'approvals:view',
+  APPROVALS_DECIDE: 'approvals:decide',
+  APPROVALS_MANAGE: 'approvals:manage',
 
   SETTINGS_MANAGE: 'settings:manage',
 } as const;

@@ -13,6 +13,10 @@ export const reportsByCategory = asyncHandler(async (_req: Request, res: Respons
   res.status(200).json(apiResponse('Report fetched', data));
 });
 
+export const downloadPdfReport = asyncHandler(async (_req: Request, res: Response) => {
+  await dashboardService.streamPdfReportV2(res);
+});
+
 export const reportsByStatus = asyncHandler(async (_req: Request, res: Response) => {
   const data = await dashboardService.getAssetsByStatusReport();
   res.status(200).json(apiResponse('Report fetched', data));

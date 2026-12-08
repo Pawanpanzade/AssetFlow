@@ -37,9 +37,9 @@ export function TransfersPage() {
   })
 
   const columns: DataTableColumn<TransferRequest>[] = [
-    { key: 'asset', header: 'Asset', render: (t) => `${t.asset.assetTag} — ${t.asset.name}` },
-    { key: 'from', header: 'From', render: (t) => `${t.fromEmployee.firstName} ${t.fromEmployee.lastName}` },
-    { key: 'to', header: 'To', render: (t) => `${t.toEmployee.firstName} ${t.toEmployee.lastName}` },
+    { key: 'asset', header: 'Asset', render: (t) => t.asset ? `${t.asset.assetTag} — ${t.asset.name}` : 'Unknown asset' },
+    { key: 'from', header: 'From', render: (t) => t.fromEmployee ? `${t.fromEmployee.firstName} ${t.fromEmployee.lastName}` : 'Unknown user' },
+    { key: 'to', header: 'To', render: (t) => t.toEmployee ? `${t.toEmployee.firstName} ${t.toEmployee.lastName}` : 'Unknown user' },
     { key: 'reason', header: 'Reason', render: (t) => t.reason || '—' },
     {
       key: 'status',

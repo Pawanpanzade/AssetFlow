@@ -3,8 +3,8 @@ import type { ApiEnvelope } from '@/types/common.types'
 
 export interface MaintenanceRequest {
   _id: string
-  asset: { _id: string; assetTag: string; name: string; status: string }
-  requestedBy: { _id: string; firstName: string; lastName: string }
+  asset: { _id: string; assetTag: string; name: string; status: string } | null
+  requestedBy: { _id: string; firstName: string; lastName: string } | null
   assignedTechnician: string
   issueDescription: string
   status: 'requested' | 'approved' | 'rejected' | 'in_progress' | 'resolved'

@@ -27,6 +27,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { getErrorMessage } from '@/lib/errorMessage'
 import * as assetCategoryService from '@/services/assetCategory.service'
 import * as assetService from '@/services/asset.service'
+import * as allocationService from '@/services/allocation.service'
+import * as departmentService from '@/services/department.service'
 import type { Asset, AssetStatus } from '@/services/asset.service'
 
 const STATUS_OPTIONS: AssetStatus[] = [
@@ -48,7 +50,7 @@ function statusVariant(status: AssetStatus) {
 interface AssetFormValues {
   name: string
   category: string
-  serialNumber: string
+  department: string
   description: string
 }
 
@@ -57,6 +59,7 @@ export function AssetsPage() {
   const { user } = useAuth()
   const canManage = user?.role.permissions.includes('*') || user?.role.permissions.includes('assets:manage')
   const canImport = user?.role.permissions.includes('*') || user?.role.permissions.includes('assets:import')
+  const canRequest = user?.role.permissions.includes('*') || user?.role.permissions.includes('allocations:request')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<string>('')
   const [createOpen, setCreateOpen] = useState(false)
@@ -73,9 +76,13 @@ export function AssetsPage() {
     queryKey: ['asset-categories'],
     queryFn: () => assetCategoryService.listCategories(),
   })
+  const { data: departments } = useQuery({
+    queryKey: ['departments'],
+    queryFn: () => departmentService.listDepartments({}),
+  })
 
   const form = useForm<AssetFormValues>({
-    defaultValues: { name: '', category: '', serialNumber: '', description: '' },
+    defaultValues: { name: '', category: '', department: '', description: '' },
   })
 
   const createMutation = useMutation({
@@ -98,12 +105,18 @@ export function AssetsPage() {
     onError: (err: unknown) => toast.error(getErrorMessage(err, 'CSV import failed')),
   })
 
+  const requestMutation = useMutation({
+    mutationFn: (assetId: string) => allocationService.requestAllocation({ assetId, reason: window.prompt('Reason for requesting this asset') ?? '' }),
+    onSuccess: () => toast.success('Allocation request submitted'),
+    onError: (err: unknown) => toast.error(getErrorMessage(err, 'Could not request allocation')),
+  })
+
   function onCreateSubmit(values: AssetFormValues) {
     if (!values.category) {
       toast.error('Select a category before creating the asset')
       return
     }
-    createMutation.mutate(values)
+    createMutation.mutate({ ...values, department: values.department || null })
   }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -115,6 +128,7 @@ export function AssetsPage() {
     { key: 'assetTag', header: 'Tag', render: (a) => <span className="font-mono text-xs">{a.assetTag}</span> },
     { key: 'name', header: 'Name', render: (a) => a.name },
     { key: 'category', header: 'Category', render: (a) => a.category?.name ?? '—' },
+    { key: 'department', header: 'Department', render: (a) => a.department?.name ?? '—' },
     { key: 'serialNumber', header: 'Serial No.', render: (a) => a.serialNumber },
     {
       key: 'status',
@@ -130,6 +144,15 @@ export function AssetsPage() {
         </Button>
       ),
     },
+    ...(canRequest ? [{
+      key: 'request',
+      header: 'Request',
+      render: (a: Asset) => a.status === 'available' ? (
+        <Button size="sm" variant="outline" onClick={() => requestMutation.mutate(a._id)}>
+          Request
+        </Button>
+      ) : null,
+    }] : []),
   ]
 
   return (
@@ -155,7 +178,7 @@ export function AssetsPage() {
                     <DialogTitle>Bulk import assets via CSV</DialogTitle>
                   </DialogHeader>
                   <p className="text-sm text-muted-foreground">
-                    Columns required: name, categoryCode, serialNumber, description, purchaseCost.
+                    Columns required: name, categoryCode, description, purchaseCost. Serial numbers are assigned automatically.
                   </p>
                   <a
                     href={`${import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000/api/v1'}/assets/csv-template`}
@@ -205,8 +228,20 @@ export function AssetsPage() {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Serial number</Label>
-                      <Input {...form.register('serialNumber', { required: true })} />
+                      <Label>Department</Label>
+                      <Select onValueChange={(v) => form.setValue('department', v === 'none' ? '' : v)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Assign to department (optional)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No department</SelectItem>
+                          {(departments?.data ?? []).map((department) => (
+                            <SelectItem key={department._id} value={department._id}>
+                              {department.code} — {department.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="space-y-2">
                       <Label>Description</Label>

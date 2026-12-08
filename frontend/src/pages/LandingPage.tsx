@@ -1,6 +1,15 @@
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { motion, AnimatePresence, type Variants } from "framer-motion";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { LoginPage } from "@/pages/auth/LoginPage";
+import { SignupPage } from "@/pages/auth/SignupPage";
 import {
   Menu,
   X,
@@ -10,86 +19,34 @@ import {
   ShieldCheck,
   Box,
   Users,
-  Building2,
   CalendarCheck,
   Wrench,
   BarChart3,
   Bell,
   CheckCircle2,
-  Factory,
-  Stethoscope,
-  GraduationCap,
   Briefcase,
-  Landmark,
   ChevronDown,
   Check,
-  LayoutDashboard,
   Monitor,
-  Smartphone,
-  Clock,
-  Database,
   Globe,
-  Mail,
-  Phone,
 } from "lucide-react";
-
-const Facebook = ({ className }: { className?: string }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-  >
-    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-  </svg>
-);
-
-const Twitter = ({ className }: { className?: string }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-  >
-    <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
-  </svg>
-);
-
-const Instagram = ({ className }: { className?: string }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-  >
-    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-  </svg>
-);
 
 export function LandingPage() {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState("hero");
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== "undefined") {
-      return document.documentElement.classList.contains("dark");
+      return (
+        localStorage.getItem("assetflow-theme") === "dark" ||
+        document.documentElement.classList.contains("dark")
+      );
     }
     return false;
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
+  const [authMode, setAuthMode] = useState<"login" | "signup" | null>(null);
+  const [pricingNotice, setPricingNotice] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -99,12 +56,59 @@ export function LandingPage() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", isDark);
+    localStorage.setItem("assetflow-theme", isDark ? "dark" : "light");
+  }, [isDark]);
+
+  useEffect(() => {
+    const sections = [
+      "hero",
+      "features",
+      "workflow",
+      "showcase",
+      "faq",
+      "footer",
+    ]
+      .map((id) => document.getElementById(id))
+      .filter((section): section is HTMLElement => Boolean(section));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActiveSection(visible.target.id);
+      },
+      { rootMargin: "-18% 0px -65% 0px", threshold: [0.1, 0.35, 0.6] },
+    );
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
   const toggleTheme = () => {
-    setIsDark(!isDark);
-    document.documentElement.classList.toggle("dark");
+    setIsDark((current) => !current);
   };
 
-  const fadeUp = {
+  const scrollToSection = (id: string) => {
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setMobileMenuOpen(false);
+  };
+
+  const navLinkClass = (id: string) =>
+    `text-sm font-medium transition-colors ${
+      activeSection === id
+        ? "text-blue-700 dark:text-blue-400"
+        : "text-slate-600 hover:text-blue-700 dark:text-slate-300 dark:hover:text-blue-400"
+    }`;
+
+  const openAuth = (mode: "login" | "signup") => {
+    setAuthMode(mode);
+    setMobileMenuOpen(false);
+  };
+
+  const fadeUp: Variants = {
     hidden: { opacity: 0, y: 30 },
     visible: {
       opacity: 1,
@@ -123,16 +127,8 @@ export function LandingPage() {
 
   return (
     <div
-      className={`min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50 font-sans selection:bg-blue-500/30 overflow-hidden transition-colors duration-300`}
+      className={`min-h-screen bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-50 font-sans selection:bg-blue-500/30 transition-colors duration-300`}
     >
-      {/* Background blobs */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-500/10 blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-cyan-500/10 blur-[120px]" />
-      </div>
-      {/* Grid Pattern */}
-      <div className="fixed inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 pointer-events-none z-0 mix-blend-overlay dark:opacity-10"></div>
-      <div className="fixed inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none z-0"></div>
       {/* NAVIGATION BAR */}
       <nav
         className={`fixed top-0 w-full z-50 transition-all duration-300 ${
@@ -145,7 +141,7 @@ export function LandingPage() {
           <div className="flex justify-between items-center">
             {/* Logo */}
             <div className="flex-shrink-0 flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
+              <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
                 <Box className="w-5 h-5 text-white" />
               </div>
               <span className="font-bold text-xl tracking-tight">
@@ -155,42 +151,50 @@ export function LandingPage() {
 
             {/* Desktop Menu */}
             <div className="hidden md:flex items-center space-x-8">
-              <a
-                href="#features"
-                className="text-sm font-medium text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors"
+              <button
+                type="button"
+                onClick={() => scrollToSection("features")}
+                className={navLinkClass("features")}
               >
                 Features
-              </a>
-              <a
-                href="#workflow"
-                className="text-sm font-medium text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors"
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection("workflow")}
+                className={navLinkClass("workflow")}
               >
                 Workflow
-              </a>
-              <a
-                href="#showcase"
-                className="text-sm font-medium text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors"
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection("showcase")}
+                className={navLinkClass("showcase")}
               >
                 Dashboard
-              </a>
-              <span className="text-sm font-medium text-slate-400 cursor-not-allowed">
+              </button>
+              <button
+                type="button"
+                onClick={() => setPricingNotice(true)}
+                className="text-sm font-medium text-slate-600 hover:text-blue-700 dark:text-slate-300 dark:hover:text-blue-400 transition-colors"
+              >
                 Pricing{" "}
-                <span className="text-[10px] bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded-full ml-1">
+                <span className="text-[10px] bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded ml-1">
                   Coming Soon
                 </span>
-              </span>
-              <a
+              </button>
+              {/* <a
                 href="#about"
                 className="text-sm font-medium text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors"
               >
                 About
-              </a>
-              <a
-                href="#footer"
-                className="text-sm font-medium text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors"
+              </a> */}
+              <button
+                type="button"
+                onClick={() => scrollToSection("footer")}
+                className={navLinkClass("footer")}
               >
                 Contact
-              </a>
+              </button>
             </div>
 
             {/* Right side buttons */}
@@ -206,18 +210,20 @@ export function LandingPage() {
                   <Moon className="w-5 h-5 text-slate-600" />
                 )}
               </button>
-              <Link
-                to="/login"
+              <button
+                type="button"
+                onClick={() => openAuth("signup")}
                 className="text-sm font-medium text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 transition-colors"
               >
                 Login
-              </Link>
-              <Link
-                to="/dashboard"
-                className="text-sm font-medium px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/25 transition-all hover:scale-105 active:scale-95"
+              </button>
+              <button
+                type="button"
+                onClick={() => openAuth("login")}
+                className="text-sm font-medium px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white transition-colors"
               >
                 Get Started
-              </Link>
+              </button>
             </div>
 
             {/* Mobile menu button */}
@@ -253,50 +259,105 @@ export function LandingPage() {
               className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 overflow-hidden"
             >
               <div className="px-4 pt-2 pb-4 space-y-1">
-                <a
-                  href="#features"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2 rounded-md text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("features")}
+                  className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   Features
-                </a>
-                <a
-                  href="#workflow"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2 rounded-md text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("workflow")}
+                  className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   Workflow
-                </a>
-                <a
-                  href="#showcase"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2 rounded-md text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("showcase")}
+                  className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   Dashboard
-                </a>
-                <a href="#" className="hover:text-white transition-colors">
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("footer")}
+                  className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
                   Contact
-                </a>
-                <Link
-                  to="/login"
-                  className="block px-3 py-2 rounded-md text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuth("signup")}
+                  className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   Login
-                </Link>
-                <Link
-                  to="/dashboard"
-                  className="block px-3 py-2 mt-4 text-center rounded-lg text-base font-medium bg-blue-600 text-white hover:bg-blue-700"
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuth("login")}
+                  className="block w-full px-3 py-2 mt-4 text-center rounded-md text-base font-medium bg-blue-600 text-white hover:bg-blue-700"
                 >
                   Get Started
-                </Link>
+                </button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </nav>
-      <main className="relative z-10 pt-32 pb-16 lg:pt-40 lg:pb-24">
+      <Dialog
+        open={pricingNotice}
+        onOpenChange={(open) => !open && setPricingNotice(false)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Pricing is coming soon</DialogTitle>
+            <DialogDescription>
+              AssetFlow is currently available for demonstration. Contact the
+              team through the project repository for future pricing updates.
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={authMode !== null}
+        onOpenChange={(open) => !open && setAuthMode(null)}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {authMode === "signup"
+                ? "Create your AssetFlow account"
+                : "Sign in to AssetFlow"}
+            </DialogTitle>
+            <DialogDescription>
+              {authMode === "signup"
+                ? "Set up your account to start managing resources."
+                : "Access your asset and resource management workspace."}
+            </DialogDescription>
+          </DialogHeader>
+          {authMode === "signup" ? (
+            <SignupPage
+              embedded
+              onSwitchToLogin={() => setAuthMode("login")}
+              onSuccess={() => setAuthMode("login")}
+            />
+          ) : (
+            <LoginPage
+              embedded
+              onSwitchToSignup={() => setAuthMode("signup")}
+              onSuccess={() => setAuthMode(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+      <main className="relative z-10 pt-28 pb-16 lg:pt-36 lg:pb-24">
         {/* HERO SECTION */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <section
+          id="hero"
+          className="scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+        >
           <div className="lg:grid lg:grid-cols-12 lg:gap-16 items-center">
             <motion.div
               className="lg:col-span-6 text-center lg:text-left mb-16 lg:mb-0"
@@ -306,18 +367,18 @@ export function LandingPage() {
             >
               <motion.div
                 variants={fadeUp}
-                className="inline-flex items-center px-3 py-1 rounded-full bg-blue-100/50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-sm font-medium mb-6"
+                className="inline-flex items-center border-l-4 border-blue-600 pl-3 text-blue-700 dark:text-blue-300 text-sm font-semibold mb-6"
               >
-                <span className="flex h-2 w-2 rounded-full bg-blue-600 mr-2 animate-pulse"></span>
+                <span className="flex h-2 w-2 rounded-full bg-blue-600 mr-2"></span>
                 The Future of Resource Management
               </motion.div>
 
               <motion.h1
                 variants={fadeUp}
-                className="text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight mb-6"
+                className="text-4xl lg:text-6xl font-serif font-bold tracking-tight mb-6 leading-tight"
               >
                 Manage{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500">
+                <span className="text-blue-700 dark:text-blue-400">
                   Every Asset.
                 </span>
                 <br />
@@ -327,7 +388,7 @@ export function LandingPage() {
                 </span>
                 <br />
                 Simplify{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-blue-600">
+                <span className="text-blue-700 dark:text-blue-400">
                   Every Workflow.
                 </span>
               </motion.h1>
@@ -338,26 +399,28 @@ export function LandingPage() {
               >
                 AssetFlow helps organizations manage assets, employee
                 allocations, maintenance requests, bookings, audits, and
-                analytics—all from one centralized platform.
+                analytics from one centralized platform.
               </motion.p>
 
               <motion.div
                 variants={fadeUp}
                 className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4"
               >
-                <Link
-                  to="/dashboard"
-                  className="w-full sm:w-auto px-8 py-4 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-medium text-lg shadow-lg shadow-blue-500/25 transition-all hover:scale-105 active:scale-95 flex items-center justify-center group"
+                <button
+                  type="button"
+                  onClick={() => openAuth("signup")}
+                  className="w-full sm:w-auto px-8 py-3 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors flex items-center justify-center group"
                 >
                   Get Started
                   <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </Link>
-                <a
-                  href="#showcase"
-                  className="w-full sm:w-auto px-8 py-4 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium text-lg transition-all hover:scale-105 active:scale-95 flex items-center justify-center"
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("showcase")}
+                  className="w-full sm:w-auto px-8 py-3 rounded-md bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-white font-medium transition-colors flex items-center justify-center"
                 >
                   View Demo
-                </a>
+                </button>
               </motion.div>
             </motion.div>
 
@@ -369,7 +432,7 @@ export function LandingPage() {
               transition={{ duration: 1, ease: "easeOut" }}
             >
               <div className="relative rounded-2xl border border-slate-200/50 dark:border-slate-700/50 bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl p-2 shadow-2xl shadow-blue-500/10 transform-gpu overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-cyan-500/5 z-0" />
+                <div className="absolute inset-0 bg-slate-50/50 dark:bg-slate-900/30 z-0" />
                 <div className="relative z-10 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 flex flex-col h-[500px]">
                   {/* Mockup Header */}
                   <div className="h-12 border-b border-slate-100 dark:border-slate-800 flex items-center px-4 justify-between bg-slate-50/50 dark:bg-slate-900/50">
@@ -389,15 +452,7 @@ export function LandingPage() {
                   {/* Mockup Body */}
                   <div className="flex-1 p-6 grid grid-cols-3 gap-6 bg-slate-50 dark:bg-slate-950 overflow-hidden relative">
                     {/* Floating elements for visual effect */}
-                    <motion.div
-                      className="absolute top-8 right-8 bg-white dark:bg-slate-900 p-3 rounded-xl shadow-xl border border-slate-100 dark:border-slate-800 z-20 flex items-center gap-3 w-48"
-                      animate={{ y: [0, -10, 0] }}
-                      transition={{
-                        duration: 4,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                      }}
-                    >
+                    <motion.div className="absolute top-8 right-8 bg-white dark:bg-slate-900 p-3 rounded-xl shadow-xl border border-slate-100 dark:border-slate-800 z-20 flex items-center gap-3 w-48">
                       <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center text-green-600 dark:text-green-400">
                         <CheckCircle2 className="w-5 h-5" />
                       </div>
@@ -411,16 +466,7 @@ export function LandingPage() {
                       </div>
                     </motion.div>
 
-                    <motion.div
-                      className="absolute bottom-12 left-8 bg-white dark:bg-slate-900 p-3 rounded-xl shadow-xl border border-slate-100 dark:border-slate-800 z-20 flex items-center gap-3 w-52"
-                      animate={{ y: [0, 15, 0] }}
-                      transition={{
-                        duration: 5,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                        delay: 1,
-                      }}
-                    >
+                    <motion.div className="absolute bottom-12 left-8 bg-white dark:bg-slate-900 p-3 rounded-xl shadow-xl border border-slate-100 dark:border-slate-800 z-20 flex items-center gap-3 w-52">
                       <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
                         <Monitor className="w-5 h-5" />
                       </div>
@@ -440,7 +486,7 @@ export function LandingPage() {
                         <div className="text-xs text-slate-500 mb-1">
                           Total Assets
                         </div>
-                        <div className="text-2xl font-bold">12,450</div>
+                        <div className="text-2xl font-bold">Live view</div>
                         <div className="text-[10px] text-green-500 mt-1 flex items-center gap-1">
                           +12% this month
                         </div>
@@ -449,12 +495,12 @@ export function LandingPage() {
                         <div className="text-xs text-slate-500 mb-1">
                           Active Bookings
                         </div>
-                        <div className="text-2xl font-bold">342</div>
+                        <div className="text-2xl font-bold">Current</div>
                         <div className="text-[10px] text-blue-500 mt-1 flex items-center gap-1">
                           5 pending approval
                         </div>
                       </div>
-                      <div className="flex-1 rounded-xl bg-gradient-to-b from-blue-50 to-white dark:from-slate-800 dark:to-slate-900 border border-blue-100 dark:border-slate-800 p-4 shadow-sm flex flex-col">
+                      <div className="flex-1 rounded-xl bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-800 p-4 shadow-sm flex flex-col">
                         <div className="text-xs font-semibold mb-4">
                           Quick Actions
                         </div>
@@ -516,32 +562,6 @@ export function LandingPage() {
                 </div>
               </div>
             </motion.div>
-          </div>
-        </section>
-
-        {/* TRUST SECTION */}
-        <section className="mt-24 pt-12 pb-8 border-y border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 backdrop-blur-sm">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <p className="text-sm font-semibold text-slate-500 tracking-wider uppercase mb-8">
-              Trusted by modern organizations
-            </p>
-            <div className="flex flex-wrap justify-center gap-8 md:gap-16 opacity-70 grayscale hover:grayscale-0 transition-all duration-500">
-              <div className="flex items-center gap-2 text-xl font-bold text-slate-800 dark:text-slate-200">
-                <Building2 className="w-6 h-6" /> Corporate
-              </div>
-              <div className="flex items-center gap-2 text-xl font-bold text-slate-800 dark:text-slate-200">
-                <Stethoscope className="w-6 h-6" /> Healthcare
-              </div>
-              <div className="flex items-center gap-2 text-xl font-bold text-slate-800 dark:text-slate-200">
-                <GraduationCap className="w-6 h-6" /> Education
-              </div>
-              <div className="flex items-center gap-2 text-xl font-bold text-slate-800 dark:text-slate-200">
-                <Factory className="w-6 h-6" /> Manufacturing
-              </div>
-              <div className="flex items-center gap-2 text-xl font-bold text-slate-800 dark:text-slate-200">
-                <Landmark className="w-6 h-6" /> Government
-              </div>
-            </div>
           </div>
         </section>
 
@@ -614,7 +634,6 @@ export function LandingPage() {
                   transition={{ delay: idx * 0.1 }}
                   className="group relative p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500/50 dark:hover:border-blue-500/50 shadow-sm hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-cyan-500/5 opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300" />
                   <div className="relative z-10">
                     <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400 mb-6 group-hover:scale-110 transition-transform duration-300">
                       <feature.icon className="w-6 h-6" />
@@ -650,7 +669,7 @@ export function LandingPage() {
               {/* Connecting Line */}
               <div className="hidden md:block absolute top-1/2 left-[10%] right-[10%] h-1 bg-slate-200 dark:bg-slate-800 -translate-y-1/2 z-0">
                 <motion.div
-                  className="h-full bg-gradient-to-r from-blue-600 to-cyan-500"
+                  className="h-full bg-blue-600"
                   initial={{ width: "0%" }}
                   whileInView={{ width: "100%" }}
                   viewport={{ once: true }}
@@ -835,7 +854,7 @@ export function LandingPage() {
         </section>
 
         {/* WHY ASSETFLOW (Comparison) */}
-        <section className="py-24 bg-gradient-to-b from-transparent to-slate-100 dark:to-slate-900/30">
+        <section className="py-24 bg-slate-100 dark:bg-slate-900/30">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-3xl mx-auto mb-16">
               <h2 className="text-3xl md:text-4xl font-bold mb-4">
@@ -881,7 +900,7 @@ export function LandingPage() {
               </div>
 
               {/* AssetFlow */}
-              <div className="bg-gradient-to-br from-blue-600 to-cyan-500 rounded-2xl p-8 shadow-2xl shadow-blue-500/20 relative text-white transform md:scale-105">
+              <div className="bg-blue-600 rounded-lg p-8 relative text-white">
                 <div className="absolute top-0 right-0 px-4 py-1 bg-white/20 text-white text-xs font-bold uppercase rounded-bl-2xl rounded-tr-2xl">
                   AssetFlow Way
                 </div>
@@ -909,97 +928,48 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* STATISTICS SECTION */}
-        <section className="py-20 border-y border-slate-200 dark:border-slate-800 bg-blue-600 dark:bg-slate-900 relative overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-0 -left-10 w-72 h-72 bg-white rounded-full mix-blend-overlay filter blur-3xl" />
-            <div className="absolute bottom-0 -right-10 w-72 h-72 bg-cyan-400 rounded-full mix-blend-overlay filter blur-3xl" />
-          </div>
-
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
-              {[
-                { number: "10,000+", label: "Assets Managed" },
-                { number: "250+", label: "Departments" },
-                { number: "99.9%", label: "Allocation Accuracy" },
-                { number: "60%", label: "Less Manual Work" },
-              ].map((stat, idx) => (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, scale: 0.5 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.1, type: "spring" }}
-                >
-                  <div className="text-4xl md:text-5xl font-extrabold mb-2 text-transparent bg-clip-text bg-gradient-to-br from-white to-blue-100">
-                    {stat.number}
-                  </div>
-                  <div className="text-blue-100 font-medium text-sm md:text-base">
-                    {stat.label}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* TESTIMONIALS */}
+        {/* OPERATIONAL CLARITY */}
         <section className="py-24">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-3xl mx-auto mb-16">
               <h2 className="text-3xl md:text-4xl font-bold mb-4">
-                Loved by Teams
+                Built for operational clarity
               </h2>
               <p className="text-lg text-slate-600 dark:text-slate-400">
-                See what professionals are saying about AssetFlow.
+                Bring inventory, approvals, maintenance, bookings, and audit
+                history into one dependable workspace.
               </p>
             </div>
 
             <div className="grid md:grid-cols-3 gap-8">
               {[
                 {
-                  quote:
-                    "We used to lose track of laptops constantly. Since moving to AssetFlow, our shrinkage is down to zero. The ROI was immediate.",
-                  name: "Sarah Jenkins",
-                  role: "IT Manager, TechCorp",
-                  img: "https://i.pravatar.cc/150?u=a042581f4e29026704d",
+                  title: "Know what is where",
+                  text: "Track ownership, status, department, allocation, and lifecycle history without chasing spreadsheets.",
+                  icon: Box,
                 },
                 {
-                  quote:
-                    "The resource booking module alone is worth it. No more double-booked conference rooms or arguing over projector availability.",
-                  name: "Marcus Thorne",
-                  role: "Operations Head, GlobalInc",
-                  img: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
+                  title: "Move work forward",
+                  text: "Use sequenced approvals, notifications, and clear handoffs for everyday asset operations.",
+                  icon: CheckCircle2,
                 },
                 {
-                  quote:
-                    "Automating our maintenance requests and audit schedules saved my team roughly 15 hours a week of manual data entry.",
-                  name: "Elena Rodriguez",
-                  role: "Asset Manager, BuildCo",
-                  img: "https://i.pravatar.cc/150?u=a04258a2462d826712d",
+                  title: "Stay audit-ready",
+                  text: "Keep activity history, maintenance records, returns, and workflow decisions together.",
+                  icon: ShieldCheck,
                 },
-              ].map((test, i) => (
+              ].map((item, i) => (
                 <div
                   key={i}
-                  className="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 shadow-sm relative"
+                  className="bg-white dark:bg-slate-900 rounded-xl p-7 border border-slate-200 dark:border-slate-800 shadow-sm"
                 >
-                  <div className="text-4xl text-blue-500 opacity-20 absolute top-4 left-4">
-                    "
+                  <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+                    <item.icon className="h-5 w-5" />
                   </div>
-                  <p className="text-slate-700 dark:text-slate-300 relative z-10 mb-6 italic leading-relaxed">
-                    "{test.quote}"
+                  <h3 className="mb-2 text-lg font-bold">{item.title}</h3>
+                  <p className="text-sm leading-6 text-slate-600 dark:text-slate-400">
+                    {item.text}
                   </p>
-                  <div className="flex items-center gap-4">
-                    <img
-                      src={test.img}
-                      alt={test.name}
-                      className="w-12 h-12 rounded-full ring-2 ring-blue-500/20"
-                    />
-                    <div>
-                      <div className="font-bold text-sm">{test.name}</div>
-                      <div className="text-xs text-slate-500">{test.role}</div>
-                    </div>
-                  </div>
                 </div>
               ))}
             </div>
@@ -1007,7 +977,10 @@ export function LandingPage() {
         </section>
 
         {/* FAQ SECTION */}
-        <section className="py-24 bg-slate-50 dark:bg-slate-900/50">
+        <section
+          id="faq"
+          className="scroll-mt-24 py-24 bg-slate-50 dark:bg-slate-900/50"
+        >
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-4xl font-bold mb-4">
@@ -1046,6 +1019,10 @@ export function LandingPage() {
                   className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden"
                 >
                   <button
+                    type="button"
+                    id={`faq-trigger-${idx}`}
+                    aria-expanded={activeFaq === idx}
+                    aria-controls={`faq-panel-${idx}`}
                     onClick={() => setActiveFaq(activeFaq === idx ? null : idx)}
                     className="w-full px-6 py-4 flex items-center justify-between font-semibold text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
                   >
@@ -1057,6 +1034,9 @@ export function LandingPage() {
                   <AnimatePresence>
                     {activeFaq === idx && (
                       <motion.div
+                        id={`faq-panel-${idx}`}
+                        role="region"
+                        aria-labelledby={`faq-trigger-${idx}`}
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
@@ -1076,32 +1056,31 @@ export function LandingPage() {
 
         {/* FINAL CTA */}
         <section className="py-32 relative overflow-hidden">
-          <div className="absolute inset-0 bg-blue-600 dark:bg-blue-900 z-0">
-            <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay"></div>
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-cyan-400/30 rounded-full blur-[100px]" />
-          </div>
+          <div className="absolute inset-0 bg-blue-600 dark:bg-blue-900 z-0"></div>
 
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
             <h2 className="text-4xl md:text-5xl font-bold text-white mb-6 tracking-tight">
               Ready to modernize your asset management?
             </h2>
             <p className="text-xl text-blue-100 mb-10 max-w-2xl mx-auto">
-              Join hundreds of forward-thinking companies that have already
-              transformed their resource workflows.
+              Bring your resource workflows into one clear, accountable
+              workspace.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <Link
-                to="/dashboard"
-                className="px-8 py-4 rounded-full bg-white text-blue-600 font-bold text-lg shadow-xl shadow-black/10 hover:bg-slate-50 transition-all hover:scale-105 active:scale-95"
+              <button
+                type="button"
+                onClick={() => openAuth("signup")}
+                className="px-8 py-3 rounded-md bg-white text-blue-600 font-bold hover:bg-slate-50 transition-colors"
               >
                 Start Managing Assets
-              </Link>
-              <Link
-                to="/login"
-                className="px-8 py-4 rounded-full bg-blue-700/50 border border-blue-500 text-white font-bold text-lg hover:bg-blue-700 transition-all"
+              </button>
+              <button
+                type="button"
+                onClick={() => openAuth("login")}
+                className="px-8 py-3 rounded-md bg-blue-700 border border-blue-400 text-white font-bold hover:bg-blue-800 transition-colors"
               >
                 Login to Account
-              </Link>
+              </button>
             </div>
           </div>
         </section>
@@ -1117,7 +1096,7 @@ export function LandingPage() {
             {/* Brand Column */}
             <div className="md:col-span-4 space-y-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/25">
+                <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center">
                   <Box className="w-5 h-5 text-white" />
                 </div>
                 <span className="font-bold text-xl text-white tracking-tight">
@@ -1128,18 +1107,6 @@ export function LandingPage() {
                 Streamline your asset management workflow with powerful tools
                 and real-time insights.
               </p>
-              {/* Social Icons */}
-              <div className="flex items-center gap-3 pt-1">
-                <div className="w-9 h-9 rounded-full bg-slate-800/80 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-700 transition-all duration-300 cursor-default">
-                  <Instagram className="w-4 h-4" />
-                </div>
-                <div className="w-9 h-9 rounded-full bg-slate-800/80 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-700 transition-all duration-300 cursor-default">
-                  <Facebook className="w-4 h-4" />
-                </div>
-                <div className="w-9 h-9 rounded-full bg-slate-800/80 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-700 transition-all duration-300 cursor-default">
-                  <Twitter className="w-4 h-4" />
-                </div>
-              </div>
             </div>
 
             {/* Navigation Links */}
@@ -1166,15 +1133,17 @@ export function LandingPage() {
                 </li>
                 <li>
                   <a
-                    href="#"
+                    href="https://github.com/Pawanpanzade/AssetFlow-main"
+                    target="_blank"
+                    rel="noreferrer"
                     className="hover:text-white transition-colors duration-200"
                   >
-                    Privacy Policy
+                    Project repository
                   </a>
                 </li>
                 <li>
                   <a
-                    href="https://github.com"
+                    href="https://github.com/Pawanpanzade/AssetFlow-main"
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-white transition-colors duration-200"
@@ -1188,38 +1157,37 @@ export function LandingPage() {
             {/* Contact Column */}
             <div className="md:col-span-4">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-4">
-                Contact Us
+                Project contact
               </h4>
-              <ul className="space-y-3.5 text-sm">
-                <li className="flex items-start gap-3">
-                  <Mail className="w-4 h-4 text-slate-500 mt-0.5 flex-shrink-0" />
-                  <a
-                    href="mailto:assetflow.support@gmail.com"
-                    className="hover:text-white transition-colors duration-200 break-all"
-                  >
-                    assetflow.support@gmail.com
-                  </a>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Phone className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                  <a
-                    href="tel:+911234567890"
-                    className="hover:text-white transition-colors duration-200"
-                  >
-                    +91-1234567890
-                  </a>
-                </li>
-              </ul>
+              <p className="max-w-xs text-sm leading-6 text-slate-400">
+                Product support and project updates are available through the
+                AssetFlow repository.
+              </p>
+              <a
+                href="https://github.com/Pawanpanzade/AssetFlow-main"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-white hover:text-blue-300 transition-colors"
+              >
+                Open repository <ArrowRight className="h-4 w-4" />
+              </a>
             </div>
           </div>
 
           {/* Bottom Bar */}
           <div className="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-slate-500">
             <p>© {new Date().getFullYear()} AssetFlow. All rights reserved.</p>
-            <p className="flex items-center gap-1">
-              Made with <span className="text-red-500 animate-pulse">❤️</span>{" "}
-              by Team AssetFlow
-            </p>
+            <div className="flex items-center gap-5">
+              <Link
+                to="/privacy"
+                className="hover:text-white transition-colors"
+              >
+                Privacy Policy
+              </Link>
+              <Link to="/terms" className="hover:text-white transition-colors">
+                Terms and Conditions
+              </Link>
+            </div>
           </div>
         </div>
       </footer>

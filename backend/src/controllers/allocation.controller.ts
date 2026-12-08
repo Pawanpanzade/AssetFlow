@@ -33,3 +33,8 @@ export const allocate = asyncHandler(async (req: Request, res: Response) => {
   const allocation = await allocationService.allocateAsset(req.user!.id, req.body);
   res.status(201).json(apiResponse('Asset allocated', allocation));
 });
+
+export const request = asyncHandler(async (req: Request, res: Response) => {
+  const request = await allocationService.requestAllocation(req.user!.id, req.body);
+  res.status(201).json(apiResponse('Allocation request submitted', request));
+});
